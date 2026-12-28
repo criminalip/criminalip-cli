@@ -1,0 +1,121 @@
+{
+  "filters": [
+    {
+      "name": "ip",
+      "description": "IP address",
+      "example": "ip: 1.1.1.1"
+    },
+    {
+      "name": "port",
+      "description": "Open port number",
+      "example": "port: 3389"
+    },
+    {
+      "name": "product",
+      "description": "Product name",
+      "example": "product: nginx"
+    },
+    {
+      "name": "product_version",
+      "description": "Product version",
+      "example": "product_version: 2.4.3"
+    },
+    {
+      "name": "service",
+      "description": "Service name",
+      "example": "service: ssh"
+    },
+    {
+      "name": "country",
+      "description": "Two-letter country code, lowercase",
+      "example": "country: kr"
+    },
+    {
+      "name": "city",
+      "description": "City",
+      "example": "city: seoul"
+    },
+    {
+      "name": "as_name",
+      "description": "AS name",
+      "example": "as_name: cloudflare"
+    },
+    {
+      "name": "org_name",
+      "description": "Owning organization",
+      "example": "org_name: cloudflare"
+    },
+    {
+      "name": "hostname",
+      "description": "Hostname",
+      "example": "hostname: example.com"
+    },
+    {
+      "name": "title",
+      "description": "HTTP page title",
+      "example": "title: login"
+    },
+    {
+      "name": "tag",
+      "description": "Label assigned by Criminal IP",
+      "example": "tag: cloud"
+    },
+    {
+      "name": "cve_id",
+      "description": "Vulnerability identifier",
+      "example": "cve_id: CVE-2014-0160"
+    },
+    {
+      "name": "status_code",
+      "description": "HTTP response code",
+      "example": "status_code: 200"
+    }
+  ],
+  "examples": [
+    {
+      "query": "ip: 1.1.1.1 port: 53",
+      "description": "One port on one IP. Filters are joined with spaces."
+    },
+    {
+      "query": "ip: 1.1.1.1",
+      "description": "Every open service on one IP."
+    },
+    {
+      "query": "country: kr port: 3389",
+      "description": "Hosts in Korea with RDP open. Large result set."
+    },
+    {
+      "query": "product: nginx port: 443",
+      "description": "Product and port combination."
+    },
+    {
+      "query": "cve_id: CVE-2014-0160",
+      "description": "Hosts vulnerable to one CVE. Very broad; add country or port to narrow."
+    },
+    {
+      "query": "as_name: cloudflare",
+      "description": "Assets owned by one AS."
+    },
+    {
+      "query": "title: login service: http",
+      "description": "HTTP services that look like login pages."
+    }
+  ],
+  "syntax": [
+    "The form is `filter: value`; join several with spaces: `country: kr port: 3389`. Writing AND is equivalent.",
+    "Do NOT join with commas. `ip: 1.1.1.1, port: 53` drops the first filter entirely and only `port: 53` remains; measured: 100 results and 100 credits.",
+    "A bare word without a filter name becomes a free-text keyword."
+  ],
+  "pitfalls": [
+    "A wrong query does not come back as an error. CIP returns HTTP 200 and zero results, silently: search assets then costs 0, search stats and search count still cost 1.",
+    "Names that CIP does not know (`os:`, `asn:`, `has_cve:` ...) are treated as free-text keywords. `groups` in the output shows how CIP read the query; a token it lists as a keyword was not applied as a filter.",
+    "The most reliable check is that `groups` in the output holds every condition you intended as a filter."
+  ],
+  "credits": [
+    "search stats: 1. Always start here when you only need counts or distributions.",
+    "search count: 1. The same API as search stats, printing the number only.",
+    "search assets: as many credits as results returned. Pages are fixed at 100, so a broad query costs 100 in one call.",
+    "search exploits: 1 per returned exploit. One page per call.",
+    "search help: 0. No network call."
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; sh \"${CLAUDE_PLUGIN_ROOT}/hooks/check-cip.sh\"; exit $?; `#>` > $null; Get-Content -Raw -LiteralPath \"$env:CLAUDE_PLUGIN_ROOT/hooks/check-cip.ps1\" | Invoke-Expression",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scan-guard.sh\"; exit $?; `#>` > $null; Get-Content -Raw -LiteralPath \"$env:CLAUDE_PLUGIN_ROOT/hooks/scan-guard.ps1\" | Invoke-Expression",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

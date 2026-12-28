@@ -1,0 +1,6 @@
+bin.name = "cip"
+args = ["ip", "summary", "1.1.1.1"]
+env.add.CIP_DATA_DIR = "data"
+status.code = 2
+fs.sandbox = true
+fs.base = "obl-04-config-readerr.in"

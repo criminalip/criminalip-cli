@@ -1,0 +1,1 @@
+{"reason":"config","message":"cannot read data[..]config.yaml: [..]","next":"fix the setting or file named in message (flag, CIP_* variable, config.yaml or credentials.json)"}

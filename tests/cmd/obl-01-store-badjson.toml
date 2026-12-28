@@ -1,0 +1,6 @@
+bin.name = "cip"
+args = ["auth", "status"]
+env.add.CIP_DATA_DIR = "data"
+status.code = 2
+fs.sandbox = true
+fs.base = "obl-01-store-badjson.in"

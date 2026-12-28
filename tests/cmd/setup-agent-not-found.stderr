@@ -1,0 +1,1 @@
+{"reason":"config","message":"skills not installed in Claude Code: it was not found on PATH; in Codex: it was not found on PATH","next":"cip setup --agent claude,codex"}

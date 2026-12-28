@@ -1,0 +1,4 @@
+✗ Claude Code   not installed: it was not found on PATH
+                Try again: cip setup --agent claude
+✗ Codex         not installed: it was not found on PATH
+                Try again: cip setup --agent codex

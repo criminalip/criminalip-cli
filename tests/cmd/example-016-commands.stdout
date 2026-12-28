@@ -1,0 +1,93 @@
+cip ip summary <ip>...
+    credits: 1 per IP
+    Threat summary: score, open ports, detection flags. Start here for IPs.
+cip ip info <ip>...
+    credits: 1 per IP
+    Ownership and location only: ISP, organization, ASN, coordinates.
+cip ip report <ip>... [--full]
+    credits: 1 per IP
+    Lists of ports, CVEs and connected domains, up to 20 of each; --full for all.
+cip ip vpn <ip>...
+    credits: 1 per IP
+    Is it a VPN, Tor or proxy exit?
+cip ip hosting <ip>...
+    credits: 1 per IP
+    Is it in a hosting or cloud range?
+cip ip malicious <ip>...
+    credits: 1 per IP
+    Malicious verdict, hacking groups (actor), IDS/vuln/scan counts.
+cip ip suspicious <ip>...
+    credits: 1 per IP
+    Threat level, issue flags, abuse reports.
+cip ip privacy-threat <ip>...
+    credits: 1 per IP
+    Exposed webcam, IoT, admin page or NAS.
+cip ip safe-dns <ip>...
+    credits: 1 per IP
+    Is it a safe public DNS server, and why.
+cip search stats <query>
+    credits: 1
+    Counts and six distributions for a filter query. Start here for searches.
+cip search count <query>
+    credits: 1
+    Number of matching hosts only.
+cip search assets <query> [-p N] [-P N]
+    credits: returned records (page of 100)
+    Host list; multi-page with -P.
+cip search exploits <query> [--offset N]
+    credits: 1 per returned exploit
+    Public exploits for a CVE or EDB-ID; one page per call, --offset to page.
+cip search help
+    credits: 0 (no network)
+    Filter names, syntax, examples, pitfalls.
+cip domain check <domain>...
+    credits: 1 per domain
+    Instant verdict from CIP's domain list. Start here for domains.
+cip domain full scan <domain> [--public] [--wait]
+    credits: 10 (--wait adds only 0-credit status polls)  [WRITE]
+    Start a public full scan (certificates, exposed files, tech stack). CIP visits the site. --wait prints the final status.
+cip domain full scan <domain> --private [--wait]
+    credits: 20 (--wait adds only 0-credit status polls)  [WRITE]
+    Start a full scan kept out of the public list. CIP visits the site. --wait prints the final status.
+cip domain full status <scan_id> [--wait]
+    credits: 0
+    Full scan progress; safe to poll; --wait blocks until final.
+cip domain full report <scan_id>
+    credits: 1
+    Finished full scan result.
+cip domain lite scan <domain> [--wait]
+    credits: 3 (--wait adds only 0-credit status polls)  [WRITE]
+    Start a lite scan (domain score, DNS, mapped IPs); always public. CIP visits the site. --wait prints the final status.
+cip domain lite status <scan_id> [--wait]
+    credits: 0
+    Lite scan progress; safe to poll; --wait blocks until final.
+cip domain lite report <scan_id>
+    credits: 1
+    Finished lite scan result.
+cip auth login|status|logout
+    credits: 0
+    Browser login or key entry, inspect, revoke and delete the stored key.
+cip setup [--agent claude,codex]
+    credits: 0
+    Install or update the Criminal IP skills in Claude Code and Codex; --agent installs without asking.
+cip config print|path|auth|templates
+    credits: 0
+    Effective settings, data dir, named keys, output templates.
+cip config get|set|unset <key> [value]
+    credits: 0
+    Read, write or remove one config.yaml key (the keys of 'config print'); not the API key.
+cip config cache clear
+    credits: 0
+    Delete the cached answers (read commands reuse an answer for cache.ttl, default 1h).
+cip commands
+    credits: 0
+    This table: credit cost and write flag of each command.
+cip update [--check]
+    credits: 0
+    Update cip to the latest version; --check only prints whether there is one.
+cip completion bash|zsh|fish|powershell
+    credits: 0
+    Shell completion script.
+cip version | cip -v | cip --version
+    credits: 0
+    Build information.

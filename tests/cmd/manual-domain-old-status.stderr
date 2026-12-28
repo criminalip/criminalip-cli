@@ -1,0 +1,1 @@
+{"reason":"usage","message":"unrecognized subcommand 'status'","next":"cip domain lite --help; if it is still missing, ask the user to run: cip update"}

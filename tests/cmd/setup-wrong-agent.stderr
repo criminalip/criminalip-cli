@@ -1,0 +1,1 @@
+{"reason":"usage","message":"invalid value 'cursor' for '--agent <AGENT>'; [possible values: claude, codex]","next":"cip setup --help"}

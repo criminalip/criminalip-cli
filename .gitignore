@@ -1,0 +1,11 @@
+dist/
+*.exe
+.env
+.DS_Store
+build/
+
+# The CI caches (CARGO_HOME and XWIN_CACHE_DIR)
+/.cargo-home/
+/.xwin-cache/
+
+/target/

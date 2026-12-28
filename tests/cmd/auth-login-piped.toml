@@ -1,0 +1,5 @@
+bin.name = "cip"
+args = ["auth", "login", "--name", "piped"]
+stdin = "testkey-piped-0123456789\n"
+status.code = 0
+fs.sandbox = true

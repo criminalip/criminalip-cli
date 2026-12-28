@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["ip", "summary", "1.1.1.1,8.8.8.8", "-O", "héllo wörld"]
+status.code = 2
+fs.sandbox = true

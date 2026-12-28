@@ -1,0 +1,1 @@
+{"reason":"usage","message":"unexpected argument '-7' found; tip: to pass '-7' as a value, use '-- -7'","next":"cip domain full status --help; if it is still missing, ask the user to run: cip update"}

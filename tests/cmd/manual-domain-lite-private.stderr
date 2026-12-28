@@ -1,0 +1,1 @@
+{"reason":"usage","message":"unexpected argument '--private' found; tip: to pass '--private' as a value, use '-- --private'","next":"cip domain lite scan --help; if it is still missing, ask the user to run: cip update"}

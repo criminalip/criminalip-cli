@@ -1,0 +1,5 @@
+bin.name = "cip"
+args = ["setup", "--agent", "codex,claude", "--agent", "codex"]
+status.code = 2
+fs.sandbox = true
+env.add.PATH = ""

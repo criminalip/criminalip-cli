@@ -1,0 +1,14 @@
+# Recorded cases are compared byte for byte, so no line-ending conversion
+tests/cmd/** -text
+# Built-in template bodies go to the output as they are, so LF even on a Windows checkout
+src/template/builtin.rs text eol=lf
+# Recorded cases are generated test data, kept out of the language statistics (t.tmpl inputs too)
+tests/cmd/** linguist-generated
+tests/*/**/*.tmpl linguist-detectable=false
+
+# sh reads the hooks and check scripts, so LF even on a Windows checkout
+*.sh text eol=lf
+# The plugin (skills, hooks and manifests under skills/) and the marketplace file are committed
+# with LF even from a Windows checkout's CRLF, because this repo turns core.autocrlf off
+skills/** text=auto
+.claude-plugin/** text=auto

@@ -1,0 +1,82 @@
+[package]
+name = "cip"
+version = "1.0.0"
+edition = "2024"
+publish = false
+description = "Criminal IP CLI, the command-line client for Criminal IP"
+authors = ["AI SPERA <support@aispera.com>"]
+repository = "https://github.com/criminalip/criminalip-cli"
+license = "Apache-2.0"
+rust-version = "1.100.1"
+
+[[bin]]
+name = "cip"
+path = "src/main.rs"
+
+[dependencies]
+# Already in the tree through clap
+anstyle = "1.0.15"
+base64 = "0.22.1"
+clap = { version = "4.6.10", default-features = false, features = ["std", "derive", "color", "help", "usage", "error-context", "suggestions"] }
+clap_complete = "4.6.12"
+percent-encoding = "2.3.2"
+minijinja = { version = "2.24.0", default-features = false, features = ["builtins", "macros", "serde", "std_collections", "loop_controls"] }
+ctrlc = { version = "3.5", features = ["termination"] }
+csv = "1.4.0"
+# The RFC 3339 time in credentials.json
+humantime = "2.4.0"
+dialoguer = { version = "0.12.1", default-features = false }
+idna = "1.1.0"
+include_dir = "0.7.4"
+jaq-core = "3.1.2"
+jaq-json = { version = "2.0.3", features = ["serde"] }
+jaq-std = "3.0.4"
+regex = "1.13.2"
+# PKCE and state randomness and SHA-256; already in the tree through rustls
+ring = "0.17.14"
+rpassword = "7"
+# ring, not aws-lc-rs: no C toolchain on the cross builds
+rustls = { version = "0.23.47", default-features = false, features = ["std", "tls12", "ring"] }
+semver = "1.0.28"
+serde ={ version = "1.0.230", default-features = false, features = ["std", "derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+unicode-width = "0.2.3"
+ureq = { version = "3", default-features = false, features = ["gzip", "rustls-no-provider", "platform-verifier", "socks-proxy"] }
+url = "2.5.9"
+yaml_serde = "0.10.7"
+which = { version = "8.0.7", default-features = false, features = ["real-sys"] }
+dirs = "7.0.0"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+# Reads Codex's config.toml, the only place that names the branch of a marketplace
+toml = { version = "1.2.3", default-features = false, features = ["std", "parse", "serde"] }
+indicatif = "0.18.6"
+
+# The OS keychain holds the secrets on Windows and macOS only: Linux keeps credentials.json, so
+# the static musl build needs no D-Bus
+[target.'cfg(target_os = "windows")'.dependencies]
+enable-ansi-support = "0.3.1"
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
+
+# The Windows release is a zip, the others are tar.gz
+[target.'cfg(unix)'.dependencies]
+flate2 = "1.1.11"
+# Which signals the parent ignores; already in the tree through ctrlc
+libc = "0.2"
+tar = { version = "0.4.47", default-features = false }
+
+[dev-dependencies]
+# The spinner tests read what it drew from a terminal in memory
+indicatif = { version = "0.18.6", features = ["in_memory"] }
+trycmd = "1.2.1"
+
+[profile.release]
+strip = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+

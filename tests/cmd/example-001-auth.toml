@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["auth", "login"]
+status.code = 2
+fs.sandbox = true

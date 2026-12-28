@@ -1,0 +1,1 @@
+{"reason":"config","message":"output-format must be one of json, compact, yaml, tree, short, template, csv, got \"héllo wörld\"","next":"fix the setting or file named in message (flag, CIP_* variable, config.yaml or credentials.json)"}

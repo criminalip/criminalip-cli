@@ -1,0 +1,7 @@
+# Columns, tab-separated: kind, decision (ask or deny), reason shown to Claude. Reasons go into the JSON answer as they are, so they must not contain " or \.
+# lite: lite scan results are always public, so lite scans are denied.
+# codex-ask: what Codex gets in place of an ask decision. Codex hooks cannot ask, so it must be deny.
+full-public	ask	cip domain full scan without --private lists the result publicly on Criminal IP: anyone can see what the scan found, and cip cannot remove it. Criminal IP will also visit the target site. Confirm that the analyst chose a public scan.
+full-private	ask	cip domain full scan makes Criminal IP visit the target site and create a new report. Confirm that the analyst wants this site scanned.
+lite	deny	Domain lite scans are blocked by the cip plugin: lite scan results are always listed publicly on Criminal IP. For a private scan, use cip domain full scan <domain> --private.
+codex-ask	deny	The cip plugin blocks domain full scans in Codex, which cannot ask the analyst to confirm a scan. Give the analyst the cip domain full scan <domain> command with --private or --public as they chose, to run in their own terminal. Once they share the scan_id, read the result with cip domain full status and cip domain full report.

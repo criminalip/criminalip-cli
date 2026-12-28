@@ -1,0 +1,1 @@
+{"reason":"usage","message":"--max-pages must be -1 (all) or between 1 and 100","next":"cip search assets --help"}

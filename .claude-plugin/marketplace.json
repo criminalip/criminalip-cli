@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "criminalip",
+  "description": "Criminal IP CLI skills",
+  "owner": { "name": "AI SPERA", "email": "support@aispera.com" },
+  "plugins": [
+    {
+      "name": "cip",
+      "description": "Criminal IP CLI (cip) skills: IP lookup, network and threat checks, search counts, host lists, exploits, query help, domain checks and scans, setup",
+      "category": "security",
+      "source": "./skills"
+    }
+  ]
+}

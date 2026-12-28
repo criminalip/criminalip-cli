@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["search", "assets", "country: kr port: 3389", "-P", "-7", "-f", "ip_address,open_port_no"]
+status.code = 2
+fs.sandbox = true

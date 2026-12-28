@@ -1,0 +1,7 @@
+bin.name = "cip"
+args = ["ip", "summary", "1.1.1.1"]
+env.add.CIP_API_KEY = "testkey-0123456789abcdef"
+env.add.CIP_BASE_URL = "not a url"
+env.add.CIP_DATA_DIR = "data"
+status.code = 2
+fs.sandbox = true

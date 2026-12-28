@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["commands"]
+status.code = 0
+fs.sandbox = true

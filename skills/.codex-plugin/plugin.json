@@ -1,0 +1,25 @@
+{
+  "name": "cip",
+  "version": "0.2.8",
+  "description": "Criminal IP CLI (cip) skills for OSINT analysts: IP lookup, network type and threat evidence, search counts, host lists, exploits and query help, domain verdicts and private scans, and cip setup",
+  "author": {
+    "name": "AI SPERA",
+    "email": "support@aispera.com"
+  },
+  "repository": "https://github.com/criminalip/criminalip-cli",
+  "license": "Apache-2.0",
+  "skills": [
+    "./cip-domain-check",
+    "./cip-domain-full",
+    "./cip-domain-lite",
+    "./cip-ip-lookup",
+    "./cip-ip-network",
+    "./cip-ip-threat",
+    "./cip-search-assets",
+    "./cip-search-count",
+    "./cip-search-exploits",
+    "./cip-search-query",
+    "./cip-setup"
+  ],
+  "hooks": "./hooks/codex-hooks.json"
+}

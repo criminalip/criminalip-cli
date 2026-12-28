@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["domain", "status", "68412108", "-t", "lite"]
+status.code = 2
+fs.sandbox = true

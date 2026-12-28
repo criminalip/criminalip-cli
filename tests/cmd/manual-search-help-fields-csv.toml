@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["search", "help", "-f", "filters.1.name", "--csv"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "cip"
+args = ["domain", "full", "scan", "example.com", "--public", "--private"]
+status.code = 2
+fs.sandbox = true

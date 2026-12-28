@@ -1,0 +1,1 @@
+{"reason":"config","message":"the stored key goes only to criminalip.io and this computer, not to \"https://not-criminalip.example\"","next":"check the base URL (--base-url, CIP_BASE_URL or config.yaml)"}

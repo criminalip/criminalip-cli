@@ -1,0 +1,5 @@
+bin.name = "cip"
+args = ["auth", "login", "--with-key", "--name", "work"]
+stdin = "testkey-fromstdin-0123456789\n"
+status.code = 0
+fs.sandbox = true

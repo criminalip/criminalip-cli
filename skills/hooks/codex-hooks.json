@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CIP_HOOK_HOST=codex sh \"$PLUGIN_ROOT/hooks/check-cip.sh\"",
+            "commandWindows": "powershell -NoProfile -NonInteractive -Command \"Set-Item Env:CIP_HOOK_HOST codex; Get-Content -Raw -LiteralPath (Join-Path (Get-Item Env:PLUGIN_ROOT).Value 'hooks/check-cip.ps1') | Invoke-Expression\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CIP_HOOK_HOST=codex sh \"$PLUGIN_ROOT/hooks/scan-guard.sh\"",
+            "commandWindows": "powershell -NoProfile -NonInteractive -Command \"Set-Item Env:CIP_HOOK_HOST codex; Get-Content -Raw -LiteralPath (Join-Path (Get-Item Env:PLUGIN_ROOT).Value 'hooks/scan-guard.ps1') | Invoke-Expression\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"reason":"config","message":"data[..]credentials.json is not valid JSON; repair it, or move it away and run 'cip auth login' again","next":"fix the setting or file named in message (flag, CIP_* variable, config.yaml or credentials.json)"}
