@@ -36,6 +36,8 @@ pub struct Output {
     pub short: Option<fn(&Value) -> String>,
     pub default_short: bool,
     pub records: Records,
+    /// CIP cuts each list of the answer, and its count, at this many records.
+    pub limit: Option<u64>,
 }
 
 impl Output {
@@ -63,6 +65,7 @@ impl Output {
             short: None,
             default_short: false,
             records: Records::Itself,
+            limit: None,
         }
     }
 
@@ -133,9 +136,16 @@ pub fn render(s: &Settings, o: &Output, v: &Value) -> Result<String, CipError> {
         }
         Format::Short => match o.short {
             Some(short) => Ok(short(&visible_value(v))),
-            None => template::write(s, "", o.entity, &visible_value(v), pal),
+            None => template::write(s, "", o.entity, &visible_value(v), o.limit, pal),
         },
-        Format::Template => template::write(s, &s.template_flag, o.entity, &visible_value(v), pal),
+        Format::Template => template::write(
+            s,
+            &s.template_flag,
+            o.entity,
+            &visible_value(v),
+            o.limit,
+            pal,
+        ),
     }
 }
 

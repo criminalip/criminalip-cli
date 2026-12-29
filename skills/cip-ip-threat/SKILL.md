@@ -13,7 +13,7 @@ Read `references/shared-rules.md` in this skill's folder before running cip.
 | Threat level, issue flags, abuse reports | `cip ip suspicious <ip>` |
 | Exposed webcam, IoT device, admin page or NAS | `cip ip privacy-threat <ip>` |
 
-Run only the command for the property asked about. Each costs 1 credit per IP.
+Run only the command for the property asked about.
 
 ## Fields
 

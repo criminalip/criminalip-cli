@@ -6,8 +6,8 @@ For an indicator not listed here, count it first with `cip search stats '<indica
 
 | Indicator | Why it is noise | How to check in CIP |
 |---|---|---|
-| `tag: "Cobalt Strike"` alone | Mostly false positives on home routers, VoIP phones and CPE management servers. One ISP router model in one country can make up most of it | If the top entry of `data.result.country_agg` or `product_agg` holds 80% or more, it is a false-positive cluster |
-| Cobalt Strike watermarks `987654321`, `666666666`, `391144938`, `0` | Leaked or cracked license values shared by unrelated operators. Few records carry beacon settings at all, so a low count does not make a watermark rare; do not apply the "rare" rule below to watermarks | `<watermark> "cobalt strike"` |
+| `tag: "Cobalt Strike"` alone | The tag names a tool, not an operator | Look for the evidence listed below |
+| Cobalt Strike watermarks `987654321`, `666666666`, `391144938`, `0` | Leaked or cracked license values shared by unrelated operators. Do not apply the "rare" rule below to watermarks | `<watermark> "cobalt strike"` |
 | Cobalt Strike default certificate: CN `Major Cobalt Strike`, a CN containing `cobaltstrike`, or the empty-subject default with serial `146473198` (0x8BB00EE) | The default keystore was never changed. It fingerprints the tool, not the operator. The serial cannot be searched; it shows only in `ssl_info` of listed records | `ssl_subject_common_name: "Major Cobalt Strike"` |
 | Public Cobalt Strike JARM `07d14d16d21d21d07c42d41d00041d24a458a375eef0c576d23a7bab9a9fb1` | The Java default TLS response | `jarm: <value>` |
 | Common JARMs: `2ad2ad16d2ad2ad00042d42d00042ddb04deffa1705e2edc44cae1ed24a4da` (common on beacon servers), `2ad2ad0002ad2ad00042d42d00000023f2ae7180b8a0816654f2296c007d93` (nginx and others) | Every server with the same TLS library or web server shares it. A matching JARM means matching server software | `jarm: <value>` |
@@ -20,7 +20,7 @@ For an indicator not listed here, count it first with `cip search stats '<indica
 | The same large cloud AS (Alibaba, Tencent, DigitalOcean, Amazon and similar) | C2 servers cluster in large clouds | `data.result.as_name_agg` |
 | Express 404 body `Cannot GET /` | The Node.js Express default error page | `"Cannot GET /"` |
 | Certificate CN `WIN-<alphanumerics>` | The Windows default host name | `ssl_subject_common_name: "WIN-"` |
-| Keywords `BeaconType`, `C2Server`, `Watermark` alone | They match unrelated records: `BeaconType` with the tag still includes VoIP phones, `C2Server` appears in other frameworks' certificate CNs and file names | Count beacon settings only with `"cobalt strike"` plus `tag: "Cobalt Strike"` |
+| Keywords `BeaconType`, `C2Server`, `Watermark` alone | They also match unrelated records | Count beacon settings only with `"cobalt strike"` plus `tag: "Cobalt Strike"` |
 
 ## What can support a shared operator
 

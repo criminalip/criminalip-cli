@@ -209,9 +209,7 @@ enum Renewal {
     Failed(Error),
 }
 
-/// `cip-cli/<version> (<os>; <arch>)`, the usual shape of a CLI's User-Agent. The gateway's
-/// access log is where CLI users are counted, and this lets it count them by version and
-/// platform as well.
+/// `cip-cli/<version> (<os>; <arch>)`, the usual shape of a CLI's User-Agent.
 fn user_agent() -> String {
     let (os, arch) = misc::platform();
     format!("cip-cli/{} ({os}; {arch})", env!("CARGO_PKG_VERSION"))

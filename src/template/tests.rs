@@ -10,14 +10,14 @@ fn parse(data: &str) -> Value {
 }
 
 fn run(body: &str, data: &str) -> String {
-    match render(body, "t.tmpl", &parse(data), PLAIN) {
+    match render(body, "t.tmpl", &parse(data), None, PLAIN) {
         Ok(out) => out,
         Err((_, err)) => panic!("{body}: {err}"),
     }
 }
 
 fn failure(body: &str, data: &str) -> (String, String) {
-    match render(body, "t.tmpl", &parse(data), PLAIN) {
+    match render(body, "t.tmpl", &parse(data), None, PLAIN) {
         Ok(_) => panic!("{body} must fail"),
         Err((written, err)) => (written, err.to_string()),
     }
@@ -66,6 +66,7 @@ fn helpers() {
         "{{ a | red }}",
         "t.tmpl",
         &parse(r#"{"a":"x"}"#),
+        None,
         Palette(true),
     )
     .unwrap();
@@ -76,7 +77,7 @@ fn helpers() {
 fn level_paints_scores_and_verdicts_by_what_they_mean() {
     let paint = |value: &str, pal: Palette| {
         let data = serde_json::json!({ "v": value });
-        render("{{ v | level }}|{{ v | bold }}", "t.tmpl", &data, pal).unwrap()
+        render("{{ v | level }}|{{ v | bold }}", "t.tmpl", &data, None, pal).unwrap()
     };
     for (value, code) in [
         ("Safe", "92"),
@@ -164,7 +165,7 @@ Lookups:    4\n",
             "{\n  \"a\": null,\n  \"b\": [\n    1\n  ]\n}\n\n",
         ),
     ] {
-        let out = render(builtin(entity), "builtin", data, PLAIN).unwrap();
+        let out = render(builtin(entity), "builtin", data, None, PLAIN).unwrap();
         assert_eq!(out, want, "{}", entity.name());
     }
 }
@@ -202,7 +203,7 @@ Vulnerabilities: 0\n\
 Open ports:      4\n\
 TCP:             80 53\n\
 UDP:             53";
-    let ip = |data: &Value, pal| render(builtin(Entity::Ip), "builtin", data, pal).unwrap();
+    let ip = |data: &Value, pal| render(builtin(Entity::Ip), "builtin", data, None, pal).unwrap();
     assert_eq!(ip(&info, PLAIN), format!("{info_text}\n"));
     assert_eq!(ip(&report, PLAIN), format!("{report_text}\n"));
     assert_eq!(ip(&both, PLAIN), format!("{info_text}\n\n{report_text}\n"));
@@ -221,6 +222,49 @@ UDP:             53";
     );
     for line in painted.lines() {
         assert!(!line.ends_with(' '), "{line:?}");
+    }
+}
+
+#[test]
+fn a_section_at_the_limit_is_marked_as_cut() {
+    let section = |count: usize, item: &str| {
+        let data: Vec<Value> = (0..count).map(|_| parse(item)).collect();
+        serde_json::json!({"count": count, "data": data})
+    };
+    let report = |count: usize| {
+        serde_json::json!({
+            "ip": "1.1.1.1",
+            "domain": section(count, "{}"),
+            "vulnerability": section(count, "{}"),
+            "hostname": section(count, r#"{"domain_name_full":"a.com"}"#),
+            "port": section(count, r#"{"open_port_no":53,"socket":"udp"}"#),
+        })
+    };
+    let ip =
+        |data: &Value, limit| render(builtin(Entity::Ip), "builtin", data, limit, PLAIN).unwrap();
+    let cut = ip(&report(20), Some(20));
+    for line in [
+        "a.com ...",
+        "Domains:         20+",
+        "Vulnerabilities: 20+",
+        "Open ports:      20+",
+        "UDP:             53 ...",
+    ] {
+        assert!(cut.contains(&format!("{line}\n")), "{line}: {cut}");
+    }
+    let whole = ip(&report(20), None);
+    assert!(!whole.contains('+') && !whole.contains("..."), "{whole}");
+    assert_eq!(ip(&report(19), Some(20)), ip(&report(19), None));
+    // Each IP of a list is judged by its own sections.
+    let both = ip(&Value::Array(vec![report(20), report(3)]), Some(20));
+    let few = ip(&report(3), None);
+    assert_eq!(both, format!("{}\n\n{few}", cut.trim_end()));
+    for data in ["null", "{}", r#"{"count":0,"data":null}"#] {
+        let text = format!(
+            r#"{{"ip":"1.1.1.1","domain":{data},"vulnerability":{data},"hostname":{data},"port":{data}}}"#
+        );
+        let empty = parse(&text);
+        assert_eq!(ip(&empty, Some(20)), ip(&empty, None), "{data}");
     }
 }
 
@@ -251,7 +295,7 @@ fn a_file_read_or_parse_error_is_the_answer() {
     std::fs::create_dir(&dir).unwrap();
     let path = dir.join("source.tmpl").to_string_lossy().into_owned();
     let settings = Settings::defaults(dir.clone());
-    let write = || write(&settings, &path, Entity::Generic, &Value::Null, PLAIN);
+    let write = || write(&settings, &path, Entity::Generic, &Value::Null, None, PLAIN);
     std::fs::create_dir(&path).unwrap();
     let error = std::fs::read(&path).unwrap_err();
     assert_eq!(
@@ -273,7 +317,7 @@ fn a_file_read_or_parse_error_is_the_answer() {
 fn the_built_in_template_runs_when_no_file_exists() {
     let settings = Settings::defaults(scratch("no-data-dir"));
     let data = parse(r#"{"target":"x.com","classified":"trusted_only","calls":2}"#);
-    let out = write(&settings, "", Entity::Domain, &data, PLAIN);
+    let out = write(&settings, "", Entity::Domain, &data, None, PLAIN);
     assert_eq!(
         out.unwrap(),
         "Domain:     x.com\nVerdict:    trusted_only\nCalls:      2\n"

@@ -59,19 +59,54 @@ pub fn tell(s: &Settings, line: &str) {
 /// Every target is one call that CIP charges for, so a long list, such as a wrong file, is not
 /// looked up before the user agrees.
 pub fn confirm(s: &Settings, count: usize, yes: Option<bool>) -> Result<(), Fail> {
+    ask_above(s, count, yes, || Ask {
+        question: format!("Look up {count} targets? That is {count} calls to Criminal IP."),
+        what: format!("{count} targets"),
+        next: format!("ask the user whether to look up all {count}"),
+    })
+}
+
+/// CIP charges each record, and the pages asked for can hold this many.
+pub fn confirm_pages(
+    s: &Settings,
+    pages: usize,
+    records: usize,
+    yes: Option<bool>,
+) -> Result<(), Fail> {
+    ask_above(s, records, yes, || Ask {
+        question: format!("Fetch up to {pages} pages? That is up to {records} credits."),
+        what: format!("up to {records} records"),
+        next: format!("ask the user whether to spend up to {records} credits"),
+    })
+}
+
+struct Ask {
+    question: String,
+    what: String,
+    next: String,
+}
+
+fn ask_above(
+    s: &Settings,
+    count: usize,
+    yes: Option<bool>,
+    ask: impl FnOnce() -> Ask,
+) -> Result<(), Fail> {
     if count <= ASK_ABOVE || yes == Some(true) {
         return Ok(());
     }
-    let question = format!("Look up {count} targets? That is {count} calls to Criminal IP.");
+    let Ask {
+        question,
+        what,
+        next,
+    } = ask();
     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
         return Err(Fail {
-            next: Some(format!(
-                "ask the user whether to look up all {count}, then run the same command with --yes"
-            )),
+            next: Some(format!("{next}, then run the same command with --yes")),
             ..Fail::new(
                 Reason::Input,
                 format!(
-                    "nothing was looked up: {count} targets are more than {ASK_ABOVE}, and that needs a yes"
+                    "nothing was looked up: {what} are more than {ASK_ABOVE}, and that needs a yes"
                 ),
             )
         });
@@ -434,6 +469,8 @@ mod tests {
         let s = Settings::defaults(Default::default());
         assert!(confirm(&s, 100, None).is_ok());
         assert!(confirm(&s, 101, Some(true)).is_ok());
+        assert!(confirm_pages(&s, 1, 100, None).is_ok());
+        assert!(confirm_pages(&s, 2, 200, Some(true)).is_ok());
     }
 
     #[test]

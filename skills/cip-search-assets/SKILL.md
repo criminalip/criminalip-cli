@@ -8,7 +8,7 @@ description: Fetches the hosts and services (IP, port, service, product, page ti
 Read `references/shared-rules.md` in this skill's folder before running cip.
 
 1. Size the list with `cip search stats '<query>'` and check `data.groups` (cip-search-count).
-2. Over 1,000 records: tell the analyst the size and ask how many to fetch before going on.
+2. Over 100 records (one page): tell the analyst the size and ask how many to fetch before going on, unless they already said how many. cip stops before more than one page. Add `--yes` only when you run the command yourself after the analyst agreed to that size. In a command you give the analyst to run, leave `--yes` out, so that cip shows them the cost and asks.
 3. Fetch and save to a file:
 
 ```bash

@@ -6,6 +6,9 @@ use super::settings::Settings;
 use super::validate::gather_ips;
 use super::{Done, Reason};
 
+/// The records of a section that `ip report` gets without full=true.
+const SECTION_LIMIT: u64 = 20;
+
 fn api_of(command: &IpCommand) -> (&'static str, Entity) {
     match command {
         IpCommand::Summary(_) => ("/v1/asset/ip/report/summary", Entity::Ip),
@@ -43,7 +46,11 @@ pub fn lookup(command: &IpCommand, flags: &GlobalArgs, s: &Settings) -> Done {
     };
     let ips = gather_ips(&args.ips, args.input_file.as_deref().unwrap_or_default())?;
     let c = api::client(flags, s)?;
-    let o = Output::entity(entity);
+    let cut = matches!(command, IpCommand::Report(_)) && !full;
+    let o = Output {
+        limit: cut.then_some(SECTION_LIMIT),
+        ..Output::entity(entity)
+    };
     output::check(s, &o)?;
     api::confirm(s, ips.len(), args.yes)?;
     let mut sp = api::spinner(s, &format!("Fetching {} IP(s)...", ips.len()));

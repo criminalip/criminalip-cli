@@ -494,8 +494,37 @@ fn the_max_pages_flag_replaces_a_wrong_setting() {
     let search = |args: &[&str]| cip(&dir, &[&["search", "assets", "x"], args].concat());
     assert_eq!(search(&[]).code, 2);
     // Nothing listens there, so the call was made.
-    let run = search(&["-P", "2"]);
+    let run = search(&["-P", "2", "--yes"]);
     assert_eq!(run.code, 1, "{}", run.stderr);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn more_than_one_search_page_needs_a_yes() {
+    let dir = data_dir("search-yes");
+    let search = |args: &[&str]| cip(&dir, &[&["search", "assets", "x"], args].concat());
+    let refused = |args: &[&str], most: &str| {
+        let run = search(args);
+        assert_eq!((run.stdout.as_str(), run.code), ("", 2), "{}", run.stderr);
+        assert!(
+            run.stderr.contains("nothing was looked up"),
+            "{}",
+            run.stderr
+        );
+        assert!(run.stderr.contains(most), "{}", run.stderr);
+        assert!(run.stderr.contains("--yes"), "{}", run.stderr);
+    };
+    // Nothing listens there, so 1 means that the call was made.
+    let called = |args: &[&str]| assert_eq!(search(args).code, 1, "{args:?}");
+    refused(&["-P", "2"], "up to 200 credits");
+    refused(&["-P", "-1"], "up to 10000 credits");
+    called(&[]);
+    called(&["-P", "1"]);
+    called(&["-P", "2", "--yes"]);
+    // The last page has no page after it.
+    called(&["-p", "1000", "-P", "5"]);
+    std::fs::write(dir.join("config.yaml"), "search:\n  max-pages: 3\n").unwrap();
+    refused(&[], "up to 300 credits");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

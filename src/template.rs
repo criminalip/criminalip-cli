@@ -84,13 +84,14 @@ pub fn write(
     explicit: &str,
     entity: Entity,
     data: &Value,
+    limit: Option<u64>,
     pal: Palette,
 ) -> Result<String, CipError> {
     let (body, name) = match s.template.get() {
         Some(checked) => checked.clone(),
         None => resolve(s, explicit, entity)?,
     };
-    match render(&body, &name, data, pal) {
+    match render(&body, &name, data, limit, pal) {
         Ok(out) => Ok(out),
         Err((partial, err)) => {
             let mut stdout = std::io::stdout().lock();
@@ -127,6 +128,7 @@ fn render(
     body: &str,
     name: &str,
     data: &Value,
+    limit: Option<u64>,
     pal: Palette,
 ) -> Result<String, (String, CipError)> {
     let env = environment(pal);
@@ -134,7 +136,7 @@ fn render(
         .template_from_named_str(name, body)
         .map_err(|e| (String::new(), failed(name, e)))?;
     let mut out = Vec::new();
-    let done = template.render_captured_to(value::context(data), &mut out);
+    let done = template.render_captured_to(value::context(data, limit), &mut out);
     let mut text = String::from_utf8_lossy(&out).into_owned();
     if let Err(e) = done {
         return Err((text, failed(name, e)));

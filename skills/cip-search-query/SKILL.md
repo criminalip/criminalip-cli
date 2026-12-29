@@ -11,11 +11,10 @@ Run `cip search help` first. It lists the filters with examples, the syntax and 
 
 ## Syntax
 
-- Conditions are `filter: value`, joined with spaces: `product: nginx port: 8443 country: jp`. Never join them with commas; CIP silently drops a filter.
+- Conditions are `filter: value`, joined with spaces: `product: nginx port: 8443 country: jp`. Never join them with commas.
 - A name that is not a filter becomes a free-text keyword, without an error.
 - `OR` binds looser than the space between conditions. `country: kr port: 3389 OR port: 22` means (Korea and 3389) or port 22 anywhere. Group with parentheses: `country: kr (port: 3389 OR port: 22)`.
 - A quoted value matches as a whole and is far narrower than the same words unquoted: `title: "Sign in"`. For titles that contain several words, repeat the filter: `title: sign title: in`.
-- Some filters work although `cip search help` does not list them, such as `jarm`. Confirm each in `data.groups`.
 
 ## Translating other engines
 

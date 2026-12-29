@@ -42,7 +42,20 @@ fn whole(request: &[u8]) -> bool {
 }
 
 fn answer(request_line: &str) -> String {
-    if request_line.contains("/v1/ip/vpn") {
+    if request_line.contains("/v2/asset/ip/report") {
+        let count = if request_line.contains("full=true") {
+            38
+        } else {
+            20
+        };
+        let ports = vec![r#"{"open_port_no":53,"socket":"udp"}"#; count].join(",");
+        format!(
+            r#"{{"status":200,"vulnerability":{{"count":{count},"data":[]}},"port":{{"count":{count},"data":[{ports}]}}}}"#
+        )
+    } else if request_line.contains("/v1/asset/ip/report/summary") {
+        r#"{"status":200,"summary":{"security":{"vulnerabilities":20,"open_ports":20}}}"#
+            .to_string()
+    } else if request_line.contains("/v1/ip/vpn") {
         let vpn = request_line.contains("1.1.1.1");
         format!(r#"{{"status":200,"message":"ok","is_vpn":{vpn},"tags":["a"]}}"#)
     } else if request_line.contains("/v2/asset/search") && request_line.contains("nocount") {
@@ -194,7 +207,7 @@ fn every_page_is_another_part_of_the_list() {
         assert_eq!(out["returned"], hosts.len());
         hosts.iter().map(|h| h["port"].as_u64().unwrap()).collect()
     };
-    let all = cip(&base, &["search", "assets", "paged", "-P", "-1"]);
+    let all = cip(&base, &["search", "assets", "paged", "-P", "-1", "--yes"]);
     assert_eq!(all.2, 0, "{}", all.1);
     assert_eq!(ports(&all.0), (0..250).collect::<Vec<_>>());
     let cost = "up to 100 pages \u{d7} 100 records = up to 10000 credits";
@@ -203,7 +216,16 @@ fn every_page_is_another_part_of_the_list() {
     assert_eq!(ports(&second.0), (100..200).collect::<Vec<_>>());
     // Refused records are told although a page fails, and a filter that refuses all stops at once.
     let filter = "if .port < 50 then error(\"no\") else .port end";
-    let args = ["search", "assets", "paged broken", "-P", "-1", "-S", "--jq"];
+    let args = [
+        "search",
+        "assets",
+        "paged broken",
+        "-P",
+        "-1",
+        "--yes",
+        "-S",
+        "--jq",
+    ];
     let refused = cip(&base, &[&args[..], &[filter]].concat());
     assert_eq!(refused.0.lines().count(), 50);
     assert!(
@@ -223,6 +245,7 @@ fn every_page_is_another_part_of_the_list() {
         "paged broken",
         "-P",
         "2",
+        "--yes",
         "--jq",
         "error(\"no\")",
     ];
@@ -231,11 +254,11 @@ fn every_page_is_another_part_of_the_list() {
     assert!(both.1.contains("page 2 failed"), "{}", both.1);
     // CIP refused page 2 for good; a busy one is asked for again without the page paid for.
     assert!(both.1.contains("do not retry"), "{}", both.1);
-    for (pages, left) in [("3", "-p 2 -P 2 "), ("-1", "-p 2 -P 99 ")] {
+    for (pages, left) in [("3", "-p 2 -P 2 --yes "), ("-1", "-p 2 -P 99 --yes ")] {
         let vars = [("CIP_RETRY_STRATEGY_MAX_ATTEMPTS", "0")];
         let busy = cip_with(
             &base,
-            &["search", "assets", "paged busy", "-P", pages],
+            &["search", "assets", "paged busy", "-P", pages, "--yes"],
             &vars,
         );
         assert_eq!(busy.2, 1, "{}", busy.1);
@@ -245,7 +268,10 @@ fn every_page_is_another_part_of_the_list() {
     assert_eq!((none.0.as_str(), none.2), ("", 2), "{}", none.1);
     assert!(!none.1.contains("page 2"), "{}", none.1);
     // What was paid for is written although the next page failed.
-    let broken = cip(&base, &["search", "assets", "paged broken", "-P", "-1"]);
+    let broken = cip(
+        &base,
+        &["search", "assets", "paged broken", "-P", "-1", "--yes"],
+    );
     assert_ne!(broken.2, 0);
     assert!(broken.1.contains("page 2 failed"), "{}", broken.1);
     assert_eq!(ports(&broken.0), (0..100).collect::<Vec<_>>());
@@ -605,7 +631,7 @@ fn a_wrong_count_does_not_hide_the_paid_records() {
     assert!(odd.0.contains(r#"{"edb_id":5}"#), "{}", odd.0);
     assert!(odd.1.contains(r#""reason":"bad_response""#), "{}", odd.1);
     // An empty page that says 0 ends the search and keeps the total told before.
-    let args = ["search", "assets", "paged shrunk", "-P", "-1"];
+    let args = ["search", "assets", "paged shrunk", "-P", "-1", "--yes"];
     let (out, err, code) = cip(&base, &args);
     assert_eq!(code, 0, "{err}");
     let out: serde_json::Value = serde_json::from_str(&out).unwrap();
@@ -625,9 +651,37 @@ fn an_empty_report_is_a_bad_response() {
 }
 
 #[test]
+fn only_a_report_without_full_marks_what_may_be_cut() {
+    let base = serve();
+    let short = |args: &[&str]| {
+        cip(
+            &base,
+            &[&["ip"], args, &["1.1.1.1", "-o", "short"]].concat(),
+        )
+        .0
+    };
+    assert_eq!(
+        short(&["report"]),
+        "IP:              1.1.1.1\nVulnerabilities: 20+\nOpen ports:      20+\nUDP:             53 ...\n"
+    );
+    assert_eq!(
+        short(&["report", "--full"]),
+        "IP:              1.1.1.1\nVulnerabilities: 38\nOpen ports:      38\nUDP:             53\n"
+    );
+    assert_eq!(
+        short(&["summary"]),
+        "IP:              1.1.1.1\nVulnerabilities: 20\nOpen ports:      20\n"
+    );
+    let count = cip(&base, &["ip", "report", "1.1.1.1", "--jq", ".port.count"]);
+    assert_eq!(count.0, "20\n");
+}
+
+#[test]
 fn a_page_without_a_count_is_printed_and_fails() {
     let base = serve();
-    let search = ["search", "assets", "nocount", "-P", "2", "-o", "compact"];
+    let search = [
+        "search", "assets", "nocount", "-P", "2", "--yes", "-o", "compact",
+    ];
     let (out, err, code) = cip(&base, &search);
     assert_eq!(code, 3, "{err}");
     assert_eq!(

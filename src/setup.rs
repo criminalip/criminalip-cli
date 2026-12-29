@@ -1,12 +1,18 @@
 use std::ffi::OsStr;
-use std::io::IsTerminal;
+use std::io::{IsTerminal, Read, Seek};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 use dialoguer::console::Term;
 use dialoguer::theme::Theme;
 use dialoguer::{Error as MenuError, Select};
 use include_dir::{Dir, File, include_dir};
+use process_wrap::std::CommandWrap;
+#[cfg(windows)]
+use process_wrap::std::JobObject;
+#[cfg(unix)]
+use process_wrap::std::ProcessGroup;
 
 use super::api::spinner;
 use super::cli::{GlobalArgs, SetupArgs};
@@ -25,6 +31,8 @@ const MARKETPLACE: &str = "criminalip";
 const PLUGIN: &str = "cip@criminalip";
 /// Names the files cip put in `skills`, one on a line.
 const INSTALLED_LIST: &str = "installed-files.txt";
+/// Codex asks its server for the plugin list, and that can take without end.
+const ANSWER_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Copy, Debug, PartialEq, clap::ValueEnum)]
 pub enum Tool {
@@ -280,8 +288,9 @@ fn plan(
 ) -> Result<Option<Plan>, Fail> {
     let program = program.ok_or_else(|| Fail::new(Reason::Config, "it was not found on PATH"))?;
     let mut sp = spinner(s, &format!("Checking {}...", tool.name()));
-    let marketplaces = call(program, &["marketplace", "list", "--json"])?;
-    let plugins = call(program, &["list", "--json"])?;
+    let limit = answer_limit();
+    let marketplaces = ask(tool, program, &["marketplace", "list", "--json"], limit)?;
+    let plugins = ask(tool, program, &["list", "--json"], limit)?;
     sp.stop();
     let state = tool.state(&marketplaces, &plugins, folder).ok_or_else(|| {
         let id = tool.id();
@@ -544,14 +553,85 @@ fn find(path: &OsStr, name: &str) -> Option<PathBuf> {
     which::which_in(name, std::env::join_paths(folders).ok(), "").ok()
 }
 
-fn call(program: &Path, args: &[&str]) -> Result<String, Fail> {
+fn plugin_command(program: &Path, args: &[&str]) -> Command {
     let mut command = Command::new(program);
     command.arg("plugin").args(args).stdin(Stdio::null());
     command.env_remove("CIP_API_KEY");
-    let out = signal::wait(move || command.output())?.map_err(|e| {
-        let why = format!("cannot run {}: {e}", program.display());
-        Fail::new(Reason::Config, why)
-    })?;
+    command
+}
+
+fn cannot_run(program: &Path, e: &std::io::Error) -> Fail {
+    let why = format!("cannot run {}: {e}", program.display());
+    Fail::new(Reason::Config, why)
+}
+
+/// A development build takes another limit, so a test need not wait for the whole one.
+fn answer_limit() -> Duration {
+    env("CIP_SETUP_ANSWER_MS")
+        .filter(|_| cfg!(debug_assertions))
+        .and_then(|ms| ms.parse().ok())
+        .map_or(ANSWER_LIMIT, Duration::from_millis)
+}
+
+/// For a command that only reads: one that changes something could be cut off halfway.
+fn ask(tool: Tool, program: &Path, args: &[&str], limit: Duration) -> Result<String, Fail> {
+    let out =
+        output_within(plugin_command(program, args), limit).map_err(|e| cannot_run(program, &e))?;
+    match out {
+        Some(out) => answer(program, &out),
+        None if signal::cancelled() => Err(Fail::new(Reason::Interrupted, "cancelled")),
+        None => {
+            let line = format!("{} plugin {}", tool.id(), args.join(" "));
+            let why = format!("'{line}' gave no answer in {} seconds", limit.as_secs());
+            Err(Fail::new(Reason::Config, why))
+        }
+    }
+}
+
+/// None when the time is up or the user pressed Ctrl-C. The program is ended then, with every
+/// program it started: `codex.cmd` runs node, which runs Codex itself.
+fn output_within(mut command: Command, limit: Duration) -> std::io::Result<Option<Output>> {
+    // Files, since a pipe that nobody reads fills up and stops the program.
+    let (mut stdout, mut stderr) = (tempfile::tempfile()?, tempfile::tempfile()?);
+    command
+        .stdout(stdout.try_clone()?)
+        .stderr(stderr.try_clone()?);
+    let mut command = CommandWrap::from(command);
+    #[cfg(windows)]
+    command.wrap(JobObject);
+    #[cfg(unix)]
+    command.wrap(ProcessGroup::leader());
+    let mut child = command.spawn()?;
+    let end = Instant::now() + limit;
+    let status = loop {
+        // The wrapper itself also waits for what the program leaves running in the background.
+        if let Some(status) = child.inner_mut().try_wait()? {
+            break status;
+        }
+        if Instant::now() >= end || !signal::sleep(Duration::from_millis(50)) {
+            child.kill()?;
+            return Ok(None);
+        }
+    };
+    let read = |file: &mut std::fs::File| {
+        let mut bytes = Vec::new();
+        file.rewind()?;
+        file.read_to_end(&mut bytes).map(|_| bytes)
+    };
+    Ok(Some(Output {
+        status,
+        stdout: read(&mut stdout)?,
+        stderr: read(&mut stderr)?,
+    }))
+}
+
+fn call(program: &Path, args: &[&str]) -> Result<String, Fail> {
+    let mut command = plugin_command(program, args);
+    let out = signal::wait(move || command.output())?.map_err(|e| cannot_run(program, &e))?;
+    answer(program, &out)
+}
+
+fn answer(program: &Path, out: &Output) -> Result<String, Fail> {
     // Ctrl-C reaches the tool too, and it may end before the wait sees the signal.
     if signal::cancelled() {
         return Err(Fail::new(Reason::Interrupted, "cancelled"));

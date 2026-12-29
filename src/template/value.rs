@@ -11,9 +11,10 @@ const BLUE: Style = AnsiColor::BrightBlue.on_default();
 
 /// minijinja without `preserve_order` sorts map keys, so a loop and `json` see them in the same
 /// order every time.
-pub fn context(root: &json::Value) -> Value {
+pub fn context(root: &json::Value, limit: Option<u64>) -> Value {
     let mut vars = root.as_object().cloned().unwrap_or_default();
     vars.insert("_root".to_string(), root.clone());
+    vars.insert("_limit".to_string(), limit.into());
     Value::from_serialize(vars)
 }
 

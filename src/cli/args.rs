@@ -227,6 +227,9 @@ pub struct AssetsArgs {
     /// pages to fetch; -1 for all, up to 100 pages and 10,000 credits, retries not counted. Default from config search.max-pages [default: 1]
     #[arg(short = 'P', long, value_name = "N", allow_negative_numbers = true)]
     pub max_pages: Option<i64>,
+    /// fetch more than one page without asking
+    #[arg(long, switch())]
+    pub yes: Option<bool>,
 }
 
 #[derive(Args)]

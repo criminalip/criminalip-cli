@@ -370,12 +370,13 @@ pub fn assets(args: &AssetsArgs, flags: &GlobalArgs, s: &Settings) -> Done {
     };
     output::check(s, &output)?;
     let limit = most.min(LAST_PAGE - first + 1);
+    let most_records = limit * page_size;
+    api::confirm_pages(s, limit as usize, most_records as usize, args.yes)?;
     if limit > 1 {
         note(
             s,
             &format!(
-                "[cip] fetching up to {limit} pages \u{d7} {page_size} records = up to {} credits, retries not counted",
-                limit * page_size
+                "[cip] fetching up to {limit} pages \u{d7} {page_size} records = up to {most_records} credits, retries not counted"
             ),
         );
     }
@@ -422,8 +423,9 @@ pub fn assets(args: &AssetsArgs, flags: &GlobalArgs, s: &Settings) -> Done {
                     } else {
                         String::new()
                     };
+                    let yes = if left > 1 { " --yes" } else { "" };
                     fail.next = Some(format!(
-                        "run the command again with -p {current} -P {left} for the pages that are missing{charged}"
+                        "run the command again with -p {current} -P {left}{yes} for the pages that are missing{charged}"
                     ));
                 }
                 fail.message = format!("page {current} failed: {}", fail.message);
@@ -522,6 +524,7 @@ mod tests {
             },
             page: 1,
             max_pages: Some(max_pages),
+            yes: Some(true),
         }
     }
 

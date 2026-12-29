@@ -2,6 +2,7 @@
 
 pub const IP: &str = r#"{#- cip ip summary, ip info and ip report: one block per IP, one line per value the answer has. Data is the CIP response body (or a list of them). -#}
 {%- macro ports(list) %}{% for p in list %}{% if not loop.first %} {% endif %}{{ p.port }}{% if p.has_vulnerability %}{{ "!" | red }}{% endif %}{% endfor %}{% endmacro -%}
+{%- macro cut(count, mark) %}{% if _limit is number and count == _limit %}{{ mark }}{% endif %}{% endmacro -%}
 {%- macro ip_block(d) -%}
 {%- set score = d.ip_scoring or d.score -%}
 {%- set conn = d.summary.connection -%}
@@ -55,10 +56,10 @@ Postal code:     {{ d.postal_code or w.postal_code }}
 Location:        {{ d.latitude }}, {{ d.longitude }}
 {%- endif %}
 {%- if hostnames %}
-Hostname:        {{ hostnames }}
+Hostname:        {{ hostnames }}{{ cut(d.hostname.data | default([]) | length, " ...") }}
 {%- endif %}
 {%- if domains is number %}
-Domains:         {{ domains }}
+Domains:         {{ domains }}{{ cut(domains, "+") }}
 {%- endif %}
 {%- if flags %}
 Flags:           {{ flags | join(" ") }}
@@ -67,16 +68,16 @@ Flags:           {{ flags | join(" ") }}
 Abuse reports:   {{ sec.abuse_record }}
 {%- endif %}
 {%- if vulns is number %}
-Vulnerabilities: {{ vulns }}
+Vulnerabilities: {{ vulns }}{{ cut(vulns, "+") }}
 {%- endif %}
 {%- if open is number %}
-Open ports:      {{ open }}
+Open ports:      {{ open }}{{ cut(open, "+") }}
 {%- endif %}
 {%- if tcp %}
-TCP:             {{ tcp }}
+TCP:             {{ tcp }}{{ cut(d.port.data | default([]) | length, " ...") }}
 {%- endif %}
 {%- if udp %}
-UDP:             {{ udp }}
+UDP:             {{ udp }}{{ cut(d.port.data | default([]) | length, " ...") }}
 {%- endif %}
 {%- if d.issue %}
 Issues:          {{ d.issue | join(", ") }}

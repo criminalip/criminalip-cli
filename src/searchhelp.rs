@@ -53,7 +53,7 @@ const EXAMPLES: &[[&str; 2]] = &[
 
 const SYNTAX: &[&str] = &[
     "The form is `filter: value`; join several with spaces: `country: kr port: 3389`. Writing AND is equivalent.",
-    "Do NOT join with commas. `ip: 1.1.1.1, port: 53` drops the first filter entirely and only `port: 53` remains; measured: 100 results and 100 credits.",
+    "Do NOT join with commas.",
     "A bare word without a filter name becomes a free-text keyword.",
 ];
 

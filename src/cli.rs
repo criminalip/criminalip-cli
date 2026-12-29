@@ -716,7 +716,9 @@ version and vulnerability flag, detected CVEs with scores, connected domains,
 whois and abuse history. Responses can reach 180 KB.
 
 Each section lists at most 20 records; --full sends full=true and lists every
-record, which can be several MB. An answer over 32 MB is refused."####;
+record, which can be several MB. An answer over 32 MB is refused. Without --full,
+-o short writes 20+ for a count of 20 and ends a list of 20 with ..., because
+there may be more."####;
 
 const IP_SUMMARY_LONG: &str = r####"Start here for any IP. One call returns the inbound/outbound threat level,
 malicious flag, open TCP/UDP ports with vulnerability flags, detection flags
@@ -738,8 +740,9 @@ page, so narrow the query, or run 'search stats' first for the total and
 distributions.
 
   --page/-p        first CIP page to fetch (1-based)
-  --max-pages/-P   how many pages to fetch from there; -1 = all (up to 100). A notice
-                   with the maximum credit cost is printed before multi-page runs.
+  --max-pages/-P   how many pages to fetch from there; -1 = all (up to 100). More
+                   than one page asks first and names the most credits it can cost.
+  --yes            fetch more than one page without asking
   --fields/-f      keep only these dot-paths in each record, e.g. ip_address,open_port_no
   -S               stream each record as NDJSON as pages arrive"####;
 
