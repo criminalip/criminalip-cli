@@ -1,13 +1,29 @@
 [package]
-name = "cip"
-version = "1.0.0"
+# crates.io already has a crate named cip, so only the package is criminalip-cli: the binary below
+# stays cip
+name = "criminalip-cli"
+version = "1.0.1"
 edition = "2024"
-publish = false
+publish = ["crates-io"]
 description = "Criminal IP CLI, the command-line client for Criminal IP"
 authors = ["AI SPERA <support@aispera.com>"]
 repository = "https://github.com/criminalip/criminalip-cli"
 license = "Apache-2.0"
 rust-version = "1.100.1"
+# What the published crate carries. The program embeds skills/ and .claude-plugin/, and the tests
+# read both
+include = [
+    "/src/",
+    "/tests/",
+    "/skills/",
+    "/.claude-plugin/",
+    "/build.rs",
+    "/docs/",
+    "/README.md",
+    "/LICENSE",
+    "/NOTICE",
+    "/THIRD_PARTY_NOTICES",
+]
 
 [[bin]]
 name = "cip"

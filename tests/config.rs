@@ -370,6 +370,26 @@ fn a_key_piped_by_powershell_is_stored_without_its_mark() {
 }
 
 #[test]
+fn a_missing_key_names_the_ways_to_enter_one() {
+    let dir = data_dir("missing-key");
+    for args in [
+        &["auth", "login", "--with-key"][..],
+        &["config", "auth", "add"],
+    ] {
+        let run = cip(&dir, args);
+        assert_eq!(run.code, 2, "{}", run.stderr);
+        let fail: serde_json::Value = serde_json::from_str(&run.stderr).unwrap();
+        assert_eq!(fail["reason"], "api_key");
+        assert_eq!(fail["message"], "no key on stdin");
+        let next = fail["next"].as_str().unwrap();
+        for way in ["in a terminal", "stdin", "CIP_API_KEY"] {
+            assert!(next.contains(way), "{next}");
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn an_answer_that_is_no_key_leaves_the_stored_key() {
     let dir = data_dir("no-key");
     let stored =

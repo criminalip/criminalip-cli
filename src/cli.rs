@@ -515,7 +515,7 @@ const CREDITS: &[(&str, &str)] = &[
     ("ip suspicious", "1 per IP"),
     ("ip privacy-threat", "1 per IP"),
     ("ip safe-dns", "1 per IP"),
-    ("search assets", "1 per returned host, up to 100 per page; -P -1 fetches up to 100 pages (10,000)"),
+    ("search assets", "1 per returned record, up to 100 per page; -P -1 fetches up to 100 pages (10,000)"),
     ("search stats", "1"),
     ("search count", "1"),
     ("search exploits", "1 per returned exploit. Requires the Starter plan or higher"),
@@ -700,7 +700,8 @@ not_found is not an error: right after the scan the id may not be visible
 yet, and a typo or someone else's id lands here too. Polling is free.
 
 --wait polls every 5 seconds until the state is final (done, failed, no_website)
-or --wait-timeout passes (exit 124)."####;
+or --wait-timeout passes (exit 124). An id that is not_found in every check of the
+first minute ends the wait with that state (exit 0)."####;
 
 const IP_LONG: &str = r####"Look up one or many public IPv4 addresses. Every subcommand accepts several
 IPs (space or comma separated), --input-file/-i (one per line, - for stdin),

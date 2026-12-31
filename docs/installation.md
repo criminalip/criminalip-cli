@@ -43,7 +43,7 @@ These environment variables change what `install.sh` and `install.ps1` do:
 
 | Variable | Effect |
 |---|---|
-| `CIP_VERSION` | Installs this version, such as `v1.0.0`, instead of the latest |
+| `CIP_VERSION` | Installs this version, such as `v1.0.1`, instead of the latest |
 | `CIP_INSTALL_DIR` | Installs into this folder. `cip update` replaces only a `cip` in the default folders (see [Update](#update)) |
 | `CIP_NO_MODIFY_PATH` | With any value that is not empty, leaves PATH alone |
 | `CIP_DOWNLOAD_URL` | Downloads from another server with the same layout. Give its address without `/cli`. Use only a server that you trust |
@@ -134,6 +134,8 @@ cargo install --locked --git https://github.com/criminalip/criminalip-cli --tag 
 ```
 
 Without `--tag`, Cargo builds the latest development version from the default branch.
+
+If you installed v1.0.0 this way, run `cargo uninstall cip` first. The Cargo package was named `cip` then and is `criminalip-cli` now, and Cargo does not replace the `cip` program of another package.
 
 ## Shell completions
 

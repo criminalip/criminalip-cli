@@ -99,11 +99,11 @@ Start with `search stats` to see how many hosts match:
 ```bash
 cip search help                               # filters and syntax (free)
 cip search stats 'country: kr port: 3389'     # counts and distributions (1 credit)
-cip search assets 'ip: 1.1.1.1'               # matching hosts (1 credit per host)
+cip search assets 'ip: 1.1.1.1'               # matching hosts and services (1 credit per record)
 cip search exploits 'cve_id: CVE-2014-0160'   # public exploits (1 credit per exploit, Starter plan or higher)
 ```
 
-`search assets` returns one page of up to 100 hosts by default. Request additional pages with `-P`. Each page adds to the cost. A search with an invalid filter returns 0 results, not an error.
+`search assets` returns one page of up to 100 records by default. Request additional pages with `-P`. Each page adds to the cost. An unrecognized filter name returns 0 results, not an error. Separate filters with spaces, not commas: a comma can cause a filter to be ignored and return more records, which costs more credits.
 
 ### Domain intelligence
 
@@ -171,7 +171,7 @@ Most lookups use credits from your Criminal IP plan.
 |---|---|
 | `ip` commands | 1 per address |
 | `search stats`, `search count` | 1 |
-| `search assets` | 1 per host returned, up to 100 per page |
+| `search assets` | 1 per record returned, up to 100 per page |
 | `search exploits` | 1 per exploit returned (Starter plan or higher) |
 | `domain check` | 1 per domain |
 | `domain full scan` | 10 |

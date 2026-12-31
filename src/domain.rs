@@ -206,6 +206,13 @@ fn next_step(state: ScanState, id: &str, st: ScanKind) -> String {
     }
 }
 
+fn still_not_found(id: &str, st: ScanKind, waited: Duration) -> String {
+    format!(
+        "no scan with this scan_id after {}; check the id and that it came from 'cip domain {st} scan', or if it was just created run 'cip domain {st} status {id} --wait' again",
+        fmt_duration(waited)
+    )
+}
+
 fn short_status(n: &Value) -> String {
     format!(
         "{} ({}): {}  {}%\n{}\n",
@@ -223,6 +230,34 @@ fn started(st: ScanKind, id: &str) -> String {
 }
 
 const POLL_EVERY: Duration = Duration::from_secs(5);
+
+/// CIP may not show a new scan at once, so an unknown id is asked for again this long.
+const NOT_FOUND_FOR: Duration = Duration::from_secs(60);
+
+#[derive(Clone, Copy)]
+struct Wait {
+    timeout: Duration,
+    every: Duration,
+    /// None for a scan that this command started: its id cannot be a typo.
+    not_found_for: Option<Duration>,
+}
+
+impl Wait {
+    fn for_new_scan(timeout: Duration) -> Wait {
+        Wait {
+            timeout,
+            every: POLL_EVERY,
+            not_found_for: None,
+        }
+    }
+
+    fn for_given_id(timeout: Duration) -> Wait {
+        Wait {
+            not_found_for: Some(NOT_FOUND_FOR),
+            ..Wait::for_new_scan(timeout)
+        }
+    }
+}
 
 const SCAN_MAY_HAVE_STARTED: &str = "do not retry; the scan may have started and spent its credits, so look for it on the Criminal IP website before scanning again";
 
@@ -252,7 +287,7 @@ fn scan(
     st: ScanKind,
 ) -> Done {
     let c = api::client(flags, s)?;
-    let wait = wait.map(|timeout| (timeout, POLL_EVERY));
+    let wait = wait.map(Wait::for_new_scan);
     let o = match wait {
         Some(_) => Output::short(short_status),
         None => Output::generic(),
@@ -284,7 +319,7 @@ fn start_scan(
     query: &str,
     st: ScanKind,
     private: bool,
-    wait: Option<(Duration, Duration)>,
+    wait: Option<Wait>,
 ) -> Result<Value, Fail> {
     let values = [("query", query)];
     let request = match (st, private) {
@@ -338,9 +373,9 @@ fn start_scan(
     } else {
         tell(s, &started(st, &id));
     }
-    if let Some((wait_timeout, every)) = wait {
+    if let Some(wait) = wait {
         let mut sp = api::spinner(s, "Waiting for scan...");
-        let result = wait_for_scan(c, &id, st, wait_timeout, every, &sp);
+        let result = wait_for_scan(c, &id, st, wait, &sp);
         sp.stop();
         return result.map_err(|f| after_start(id, st, f));
     }
@@ -376,20 +411,29 @@ fn wait_for_scan(
     c: &Client,
     id: &str,
     st: ScanKind,
-    wait_timeout: Duration,
-    every: Duration,
+    wait: Wait,
     sp: &Spinner,
 ) -> Result<Value, Fail> {
-    let deadline = Instant::now() + wait_timeout;
+    let start = Instant::now();
+    let deadline = start + wait.timeout;
+    // A shorter --wait-timeout ends the wait first.
+    let mut give_up = wait.not_found_for.filter(|limit| *limit <= wait.timeout);
     loop {
-        let (result, state) = status_object(c, id, st)?;
+        let (mut result, state) = status_object(c, id, st)?;
         if state.is_final() {
+            return Ok(result);
+        }
+        if state != ScanState::NotFound {
+            give_up = None;
+        }
+        if let Some(limit) = give_up.filter(|limit| start.elapsed() >= *limit) {
+            result["next"] = still_not_found(id, st, limit).into();
             return Ok(result);
         }
         if Instant::now() >= deadline {
             let msg = format!(
                 "scan {id} still {state} after {}",
-                fmt_duration(wait_timeout)
+                fmt_duration(wait.timeout)
             );
             return Err(Fail {
                 next: Some(format!("cip domain {st} status {id} --wait")),
@@ -400,8 +444,9 @@ fn wait_for_scan(
             "Scan {id}: {state} ({}%), waiting...",
             result["scan_percentage"].as_f64().unwrap_or(0.0)
         ));
-        let left = deadline.saturating_duration_since(Instant::now());
-        if !signal::sleep(every.min(left)) {
+        let end = give_up.map_or(deadline, |limit| start + limit);
+        let left = end.saturating_duration_since(Instant::now());
+        if !signal::sleep(wait.every.min(left)) {
             return Err(Fail::new(Reason::Interrupted, "cancelled while waiting"));
         }
     }
@@ -414,7 +459,7 @@ pub fn status(args: &StatusArgs, flags: &GlobalArgs, s: &Settings, st: ScanKind)
     output::check(s, &o)?;
     let mut sp = api::spinner(s, "Checking scan status...");
     let result = if let Some(timeout) = args.wait() {
-        wait_for_scan(&c, &id, st, timeout, POLL_EVERY, &sp)
+        wait_for_scan(&c, &id, st, Wait::for_given_id(timeout), &sp)
     } else {
         status_object(&c, &id, st).map(|(result, _)| result)
     };
@@ -474,7 +519,16 @@ mod tests {
     }
 
     const STARTED: &str = r#"{"status":200,"data":{"scan_id":7,"query":"example.com"}}"#;
-    const FAST: Duration = Duration::from_millis(1);
+    const NOT_FOUND: &str = r#"{"status":420,"message":"no report"}"#;
+    const FAST: Wait = Wait {
+        timeout: Duration::from_secs(60),
+        every: Duration::from_millis(1),
+        not_found_for: Some(Duration::from_secs(60)),
+    };
+    const NO_TIME: Wait = Wait {
+        timeout: Duration::ZERO,
+        ..FAST
+    };
 
     fn quiet() -> Settings {
         Settings {
@@ -536,7 +590,7 @@ mod tests {
                 "example.com",
                 st,
                 false,
-                Some((Duration::from_secs(60), FAST)),
+                Some(FAST),
             )
             .unwrap_or_else(|f| panic!("{}", f.message));
             assert_eq!(
@@ -560,7 +614,7 @@ mod tests {
             "example.com",
             ScanKind::Full,
             true,
-            Some((Duration::from_secs(60), FAST)),
+            Some(FAST),
         )
         .unwrap_or_else(|f| panic!("{}", f.message));
         let seen = server.join().unwrap();
@@ -572,18 +626,96 @@ mod tests {
         );
         let (base, server) = serve(vec![progress(50), progress(-2)]);
         let sp = Spinner::start(false, "", Duration::ZERO);
-        let status = wait_for_scan(
-            &client(&base),
-            "7",
-            ScanKind::Full,
-            Duration::from_secs(60),
-            FAST,
-            &sp,
-        )
-        .unwrap_or_else(|f| panic!("{}", f.message));
+        let status = wait_for_scan(&client(&base), "7", ScanKind::Full, FAST, &sp)
+            .unwrap_or_else(|f| panic!("{}", f.message));
         server.join().unwrap();
         assert_eq!(after_scan, status);
         assert_eq!(status["state"], "no_website");
+    }
+
+    #[test]
+    fn an_id_that_stays_unknown_ends_the_wait() {
+        let limit = Duration::from_millis(200);
+        // The last sleep is cut to the limit, and a timeout as long as the limit does not win.
+        let wait = Wait {
+            timeout: limit,
+            every: Duration::from_secs(60),
+            not_found_for: Some(limit),
+        };
+        // Not joined: a slow first check reaches the limit alone, and the second answer stays.
+        let (base, _server) = serve(vec![answer(NOT_FOUND), answer(NOT_FOUND)]);
+        let sp = Spinner::start(false, "", Duration::ZERO);
+        let start = Instant::now();
+        let result = wait_for_scan(&client(&base), "7", ScanKind::Lite, wait, &sp)
+            .unwrap_or_else(|f| panic!("{}", f.message));
+        assert!(start.elapsed() < wait.every);
+        assert_eq!(result["state"], "not_found");
+        assert_eq!(result["scan_id"], "7");
+        let next = result["next"].as_str().unwrap();
+        assert!(next.contains("check the id"), "{next}");
+        assert!(next.contains("cip domain lite status 7 --wait"), "{next}");
+    }
+
+    #[test]
+    fn a_scan_just_started_is_waited_for_until_the_timeout() {
+        let hour = Duration::from_secs(3600);
+        assert_eq!(Wait::for_new_scan(hour).not_found_for, None);
+        assert_eq!(Wait::for_given_id(hour).not_found_for, Some(NOT_FOUND_FOR));
+
+        let wait = Wait {
+            timeout: Duration::from_millis(200),
+            every: Duration::from_secs(60),
+            not_found_for: None,
+        };
+        // Not joined, for the same reason as above.
+        let (base, _server) = serve(vec![answer(STARTED), answer(NOT_FOUND), answer(NOT_FOUND)]);
+        let f = start_scan(
+            &client(&base),
+            &quiet(),
+            "example.com",
+            ScanKind::Lite,
+            false,
+            Some(wait),
+        )
+        .unwrap_err();
+        assert_eq!(f.reason, Reason::Timeout);
+        assert!(f.message.starts_with("scan 7 started; "), "{}", f.message);
+        assert_eq!(f.next.as_deref(), Some("cip domain lite status 7 --wait"));
+    }
+
+    #[test]
+    fn a_scan_seen_once_is_waited_for_past_the_not_found_limit() {
+        let wait = Wait {
+            every: Duration::from_millis(300),
+            not_found_for: Some(Duration::from_millis(200)),
+            ..FAST
+        };
+        let sp = Spinner::start(false, "", Duration::ZERO);
+        for replies in [
+            vec![progress(0), answer(NOT_FOUND), progress(40), progress(100)],
+            vec![progress(40), progress(40), progress(100)],
+        ] {
+            let (base, server) = serve(replies);
+            let status = wait_for_scan(&client(&base), "7", ScanKind::Full, wait, &sp)
+                .unwrap_or_else(|f| panic!("{}", f.message));
+            server.join().unwrap();
+            assert_eq!(status["state"], "done");
+        }
+        let (base, server) = serve(vec![answer(NOT_FOUND), answer(NOT_FOUND), progress(100)]);
+        let status = wait_for_scan(&client(&base), "7", ScanKind::Full, FAST, &sp)
+            .unwrap_or_else(|f| panic!("{}", f.message));
+        server.join().unwrap();
+        assert_eq!(status["state"], "done");
+    }
+
+    #[test]
+    fn a_wait_timeout_under_the_not_found_limit_still_times_out() {
+        let (base, server) = serve(vec![answer(NOT_FOUND)]);
+        let sp = Spinner::start(false, "", Duration::ZERO);
+        let f = wait_for_scan(&client(&base), "7", ScanKind::Full, NO_TIME, &sp).unwrap_err();
+        server.join().unwrap();
+        assert_eq!(f.reason, Reason::Timeout);
+        assert_eq!(f.message, "scan 7 still not_found after 0s");
     }
 
     #[test]
@@ -595,7 +727,7 @@ mod tests {
             "example.com",
             ScanKind::Lite,
             false,
-            Some((Duration::ZERO, FAST)),
+            Some(NO_TIME),
         )
         .unwrap_err();
         server.join().unwrap();
@@ -617,7 +749,7 @@ mod tests {
             "example.com",
             ScanKind::Full,
             true,
-            Some((Duration::from_secs(60), FAST)),
+            Some(FAST),
         )
         .unwrap_err();
         server.join().unwrap();
@@ -710,15 +842,7 @@ mod tests {
     fn status_wait_times_out_with_a_longer_timeout_next() {
         let (base, server) = serve(vec![progress(30)]);
         let sp = Spinner::start(false, "", Duration::ZERO);
-        let f = wait_for_scan(
-            &client(&base),
-            "7",
-            ScanKind::Full,
-            Duration::ZERO,
-            FAST,
-            &sp,
-        )
-        .unwrap_err();
+        let f = wait_for_scan(&client(&base), "7", ScanKind::Full, NO_TIME, &sp).unwrap_err();
         server.join().unwrap();
         assert_eq!(f.reason, Reason::Timeout);
         assert_eq!(f.next.as_deref(), Some("cip domain full status 7 --wait"));
@@ -741,7 +865,7 @@ mod tests {
             result
         };
         for id in ["null", r#""""#, r#"" ""#, "{}", "[7]", "true", "-1", "7.5"] {
-            for wait in [None, Some((Duration::from_secs(60), FAST))] {
+            for wait in [None, Some(FAST)] {
                 let f = start(id, wait).unwrap_err();
                 assert_eq!(f.reason, Reason::BadResponse, "{id}");
                 assert_eq!(f.next.as_deref(), Some(SCAN_MAY_HAVE_STARTED), "{id}");

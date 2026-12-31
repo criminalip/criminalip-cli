@@ -100,9 +100,10 @@ fn ask_above(
         what,
         next,
     } = ask();
+    let next = format!("{next}, then run the same command with --yes");
     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
         return Err(Fail {
-            next: Some(format!("{next}, then run the same command with --yes")),
+            next: Some(next),
             ..Fail::new(
                 Reason::Input,
                 format!(
@@ -111,12 +112,24 @@ fn ask_above(
             )
         });
     }
-    match setup::menu(&question, &["Yes", "No"], 1, Palette(!s.no_color))? {
+    let answer = setup::menu(&question, &["Yes", "No"], 1, Palette(!s.no_color));
+    match answer.map_err(|f| unanswered(f, next))? {
         Some(0) => Ok(()),
         _ => Err(Fail::new(
             Reason::Interrupted,
             "cancelled; nothing was looked up",
         )),
+    }
+}
+
+/// The menu names the help of `cip setup` when it cannot read a key, which is no help here.
+fn unanswered(f: Fail, next: String) -> Fail {
+    match f.reason {
+        Reason::Input => Fail {
+            next: Some(next),
+            ..f
+        },
+        _ => f,
     }
 }
 
@@ -438,6 +451,25 @@ mod tests {
         });
         let fail = em.finish(false).err().unwrap();
         (calls.into_inner(), fail)
+    }
+
+    #[test]
+    fn a_menu_that_reads_no_key_names_yes() {
+        let of_setup = |reason| Fail {
+            next: Some("cip setup --help".to_string()),
+            ..Fail::new(reason, "cannot read keys")
+        };
+        let next = "ask the user, then run the same command with --yes";
+        let fail = unanswered(of_setup(Reason::Input), next.to_string());
+        assert_eq!(
+            (fail.reason, fail.next.as_deref()),
+            (Reason::Input, Some(next))
+        );
+        let fail = unanswered(
+            Fail::new(Reason::Interrupted, "cancelled"),
+            next.to_string(),
+        );
+        assert_eq!((fail.reason, fail.next), (Reason::Interrupted, None));
     }
 
     #[test]

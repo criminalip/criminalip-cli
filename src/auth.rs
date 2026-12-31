@@ -297,6 +297,16 @@ fn list(s: &Settings) -> Done {
     Ok(0)
 }
 
+fn no_key(message: impl Into<String>) -> Fail {
+    Fail {
+        next: Some(
+            "run the same command in a terminal and type the key, or give the key on stdin; CIP_API_KEY works without storing it"
+                .to_string(),
+        ),
+        ..Fail::new(Reason::ApiKey, message)
+    }
+}
+
 fn read_key(flags: &GlobalArgs, value: &str, value_file: &str) -> Result<String, Fail> {
     let given = flags.key()?;
     let mut key = value.trim().to_string();
@@ -318,20 +328,19 @@ fn read_key(flags: &GlobalArgs, value: &str, value_file: &str) -> Result<String,
         key = read
             .map_err(|e| match e.kind() {
                 std::io::ErrorKind::Interrupted => Fail::new(Reason::Interrupted, "cancelled"),
-                _ => Fail::new(Reason::ApiKey, format!("cannot read the key: {e}")),
+                _ => no_key(format!("cannot read the key: {e}")),
             })?
             .trim()
             .to_string();
     } else if key.is_empty() {
         let line = stdin_line()?;
         if line.is_empty() {
-            return Err(Fail::new(Reason::ApiKey, "no key on stdin"));
+            return Err(no_key("no key on stdin"));
         }
         key = line.trim().to_string();
     }
     if key.is_empty() {
-        return Err(Fail::new(
-            Reason::ApiKey,
+        return Err(no_key(
             "the key is empty; pass --api-key <key>, --value-file <file>, or type it at the prompt",
         ));
     }
